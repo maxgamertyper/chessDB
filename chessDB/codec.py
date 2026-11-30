@@ -65,39 +65,34 @@ class EncodingTable:
         return len(pgn.encode("utf-8"))
 
     def get_game_bounds(self, size: int, moves: int):
-        estimated_overhead_per_move = 6
-        # this is for extra periods, spaces, numbers, etc that happen when doing a pgn
-        running_count = self._get_starting_pgn_length()
-        running_moves = 0
-        current_start = 1
-        game_number = 1
-        game_bounds = []
-        current_game_size = 0
-        current_move_count = 0
+        overhead = 6
+        base = self._get_starting_pgn_length()
+        bounds = []
+        split_start = 1
+        split_bytes, split_moves = base, 0
+        game_number, game_bytes, game_moves = 1, 0, 0
+
+        def close_game():
+            nonlocal split_start, split_bytes, split_moves
+            if (split_bytes + game_bytes > size or split_moves + game_moves > moves) and split_start < game_number:
+                bounds.append((split_start, game_number - 1))
+                split_start = game_number
+                split_bytes, split_moves = base, 0
+            split_bytes += game_bytes
+            split_moves += game_moves
 
         for move in self.moves:
             if move == self.game_end_sentinel:
-                running_count += current_game_size
-                running_moves += current_move_count
-                
-                if running_count > size or running_moves > moves:
-                    game_bounds.append((current_start, game_number - 1))
-                    current_start = game_number
-                    running_count = current_game_size + self._get_starting_pgn_length()
-                    running_moves = current_move_count
-
+                close_game()
                 game_number += 1
-                current_game_size = 0
-                current_move_count = 0
+                game_bytes = game_moves = 0
+                continue
+            game_moves += 1
+            game_bytes += len(move.encode("utf-8")) + overhead
 
-            move_size = len(move.encode("utf-8"))
-            current_move_count+=1
-            current_game_size += move_size + estimated_overhead_per_move
-
-        if current_start < game_number:
-            game_bounds.append((current_start, game_number - 1))
-
-        return game_bounds
+        close_game()
+        bounds.append((split_start, game_number))
+        return bounds
 
     def combined_pgn(self, first_game: int = -1, last_game: int = math.inf):
         master_game = chess.pgn.Game()
@@ -176,6 +171,7 @@ class ChessEncoder:
         self._compression_type = compression_type
         #used for radix_mixed and weighted_average
         self._remaining_quotient = int.from_bytes(self._encode_data, "big")
+        self._finished = False
 
     def _get_next_data_byte(self):
         byte_data = self._encode_data[self._data_head]
@@ -209,7 +205,7 @@ class ChessEncoder:
 
     def _build_weighted_table(
         self, legal_moves: list[str]
-    ) -> tuple[list[tuple[str, int, int]], int]:
+    ) -> tuple[list[tuple[str, int, int, int]], int]:
         weighted_table = []
         total_weight = 0
 
@@ -220,7 +216,7 @@ class ChessEncoder:
 
             start = total_weight
             total_weight += weight
-            weighted_table.append((move, start, weight))
+            weighted_table.append((move, start, total_weight, weight))
 
         return weighted_table, total_weight
 
@@ -247,14 +243,15 @@ class ChessEncoder:
             if self._remaining_quotient < self._count_legal_moves():
                 move = legal_moves[self._remaining_quotient]
                 self._remaining_quotient = 0
+                self._finished = True
                 return move
 
             weighted_table, total_weight = self._build_weighted_table(legal_moves)
 
             new_quotient, mod = divmod(self._remaining_quotient, total_weight)
             tuple_index = bisect.bisect_right(weighted_table, mod,
-                    key= lambda move_tuple: move_tuple[1] + move_tuple[2])
-            move, start, weight = weighted_table[tuple_index]
+                    key= lambda move_tuple: move_tuple[1] + move_tuple[3])
+            move, start, _, weight = weighted_table[tuple_index]
 
             self._remaining_quotient = new_quotient * weight + (mod - start)
             return move
@@ -276,24 +273,29 @@ class ChessEncoder:
     def _has_more_data(self):
         if self._compression_type == CompressionType.BIT_PACKING:
             return self._bytes_in_array > 0 or self._bits_in_buffer > 0
-        elif self._compression_type == CompressionType.MIXED_RADIX or self._compression_type == CompressionType.WEIGHTED_ARITHMETIC:
+        elif self._compression_type == CompressionType.MIXED_RADIX:
             return self._remaining_quotient > 0
+        elif self._compression_type == CompressionType.WEIGHTED_ARITHMETIC:
+            return not self._finished
         return False
 
     def calculateEncoding(self):
         table = EncodingTable(self._compression_type)
         game_number = 1
+        move_count = 0
         self._add_metadata_to_board(1, table)
 
         while self._has_more_data():
             uci_move = self._get_next_move()
             self._board.push_uci(uci_move)
             table.push_move(uci_move)
+            move_count += 1 
 
-            if (self._board.is_game_over(claim_draw = True) == True):
+            if (self._board.is_game_over(claim_draw = True) == True or move_count == 600):
                 table.push_game_end()
                 self._board.reset()
                 game_number += 1
+                move_count = 0
                 self._add_metadata_to_board(game_number, table)
 
         return table
@@ -403,8 +405,13 @@ class ChessDecoder:
         sentinel = self._encoded_table.game_end_sentinel
         self._move_queue = []
 
+        header_len = 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
+
         for game_num in sorted(ordered_games.keys()):
-            self._move_queue.extend(ordered_games[game_num])
+            moves = ordered_games[game_num]
+            if len(moves) <= header_len:
+                continue
+            self._move_queue.extend(moves)
             self._move_queue.append(sentinel)
 
     def _skip_game_header(self):
@@ -446,7 +453,10 @@ class ChessDecoder:
         self._board.reset()
         return game_number+1
 
-    def decodeData(self) -> bytearray:
+    def decodeData(self) -> bytes:
+        self._running_total = 0
+        self._radix_base = 1
+        self._weighted_history = []
         self._decode_metadata()
         self._skip_game_header()
         ba = bytearray()

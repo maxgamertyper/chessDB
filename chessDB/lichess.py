@@ -10,6 +10,7 @@ class LichessBot:
         self._study_id = studyID
 
     def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str = None):
+        if chapter_name == None: chapter_name = encodingTable.id
         splits = encodingTable.get_game_bounds(50000, 3000) # split games by ~50kb pgn files or 3000 moves
         chapters = []
         split_number = 1
@@ -28,7 +29,6 @@ class LichessBot:
 
 
     def _upload_individual(self, encodingTable, start, end, chapter_name):
-        if chapter_name == None: chapter_name = encodingTable.id
         comb_pgn = encodingTable.combined_pgn(start, end)
 
         try:
@@ -41,7 +41,7 @@ class LichessBot:
         except berserk.exceptions.ResponseError as e:
             print(f"Lichess API Error: {e}")
         print("There needs to be some checks here, but it works for now")
-        return f"https://lichess.org/study/{self._study_id}/{links[0]["id"]}"
+        return links[0]["id"]
 
     def read_chapter(self, chapter_id: str):
         pgn = self._client.studies.export_chapter(self._study_id, chapter_id)
