@@ -1,7 +1,7 @@
 import berserk
-from . import codec, headerInfo, enums
+from . import codec, enums
 import chess.pgn
-import io
+import io, re
 
 class LichessBot:
     def __init__(self, token: str, studyID: str):
@@ -37,10 +37,12 @@ class LichessBot:
                 chapter_name=chapter_name,
                 pgn=comb_pgn
             )
-            print(links)
         except berserk.exceptions.ResponseError as e:
-            print(f"Lichess API Error: {e}")
-        print("There needs to be some checks here, but it works for now")
+            raise e
+
+        if links[0] == []:
+            return -1
+        
         return links[0]["id"]
 
     def read_chapter(self, chapter_id: str):
@@ -60,7 +62,7 @@ class LichessBot:
 
         return table
 
-    def read_chapters(self, chapter_ids):
+    def parse_chapters(self, chapter_ids):
         chapter_games = []
 
         for chapter_id in chapter_ids:
@@ -105,3 +107,47 @@ class LichessBot:
 
         return lines
 
+    def list_personal_studies(self):
+        username = self._client.account.get()["username"]
+        studies = list(self._client.studies._r.get(f"api/study/by/{username}", fmt=berserk.formats.NDJSON))
+        # this is equal to the v0.14.0 get_by_user endpoint
+        return studies
+
+    def get_chapters_from_study(self, studyId: str = None):
+        if studyId == None: studyId = self._study_id
+
+        pgns = self._client.studies.export(studyId)
+        #can be shorter when v0.14.0 releases with the paramaters
+        study_data = []
+
+        for pgn in pgns:
+            chapter_match = re.search(r'\[ChapterName "(.+?)"\]', pgn)
+            site_match = re.search(r'\[ChapterURL "https://lichess\.org/study/[^/]+/([^"]+)"\]', pgn)
+            
+            if chapter_match and site_match:
+                chapter_id = site_match.group(1)
+                chapter_name = chapter_match.group(1)
+                study_data.append({"id": chapter_id, "name": chapter_name})
+
+        return study_data
+
+    def get_estimated_payloads(self, studyID: str = None):
+        study_data = self.get_chapters_from_study(studyID)
+
+        found_names = set()
+        grouped_chapters = {}
+
+        for study_set in study_data:
+            chapter_id = study_set["id"]
+            chapter_name = study_set["name"]
+
+            grouped_name = chapter_name.split(" (split: ", 1)[0]
+
+            if grouped_name in found_names:
+                grouped_chapters[grouped_name].append(chapter_id)
+            else:
+                grouped_chapters[grouped_name] = []
+                grouped_chapters[grouped_name].append(chapter_id)
+                found_names.add(grouped_name)
+
+        return grouped_chapters

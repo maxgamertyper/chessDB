@@ -1,4 +1,5 @@
 .env
+.venv/
 .vscode/
 test.py
 chessDB/__pycache__/

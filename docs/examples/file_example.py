@@ -28,7 +28,7 @@ def read_chapter(chapter_id):
     return out_data
 
 def read_chapters(chapter_ids):
-    read_table = bot.read_chapters(chapter_ids)
+    read_table = bot.parse_chapters(chapter_ids)
 
     decoder = ChessDecoder(read_table)
     return decoder.decodeData()

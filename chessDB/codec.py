@@ -155,6 +155,40 @@ class EncodingTable:
                 f"; Moves: {len(self.moves)}; {self.moves}"
             )
 
+
+class BaseChessCodec:
+
+    def __init__(self, fen: str = DEFAULT_FEN_NOTATION):
+        self._board = chess.Board(fen)
+
+    def _get_legal_moves(self):
+        sorted_moves = sorted(self._board.legal_moves, key=self._board.san)
+        return [move.uci() for move in sorted_moves]
+
+    def _get_next_move(self):
+            return self._move_queue.pop(0)
+    
+    def _count_legal_moves(self):
+        return self._board.legal_moves.count()
+
+    def _build_weighted_table(
+            self, legal_moves: list[str]
+        ) -> tuple[list[tuple[str, int, int, int]], int]:
+            weighted_table = []
+            total_weight = 0
+    
+            for move in legal_moves:
+                self._board.push_uci(move)
+                weight = max(1, self._count_legal_moves())
+                self._board.pop()
+    
+                start = total_weight
+                total_weight += weight
+                weighted_table.append((move, start, total_weight, weight))
+    
+            return weighted_table, total_weight
+
+
 class ChessEncoder:
     def __init__(self, data: bytes, fen: str = DEFAULT_FEN_NOTATION, compression_type: CompressionType = CompressionType.MIXED_RADIX, include_metadata: bool = True):
         self._board = chess.Board(fen)
@@ -172,6 +206,8 @@ class ChessEncoder:
         #used for radix_mixed and weighted_average
         self._remaining_quotient = int.from_bytes(self._encode_data, "big")
         self._finished = False
+
+        super().__init__(fen)
 
     def _get_next_data_byte(self):
         byte_data = self._encode_data[self._data_head]
@@ -195,30 +231,6 @@ class ChessEncoder:
         self._bits_in_buffer -= bits
 
         return output_int
-
-    def _get_legal_moves(self):
-        sorted_moves = sorted(self._board.legal_moves, key=self._board.san)
-        return [move.uci() for move in sorted_moves]
-
-    def _count_legal_moves(self):
-        return self._board.legal_moves.count()
-
-    def _build_weighted_table(
-        self, legal_moves: list[str]
-    ) -> tuple[list[tuple[str, int, int, int]], int]:
-        weighted_table = []
-        total_weight = 0
-
-        for move in legal_moves:
-            self._board.push_uci(move)
-            weight = max(1, self._count_legal_moves())
-            self._board.pop()
-
-            start = total_weight
-            total_weight += weight
-            weighted_table.append((move, start, total_weight, weight))
-
-        return weighted_table, total_weight
 
     def _get_next_move(self):
         legal_moves = self._get_legal_moves()
@@ -301,9 +313,8 @@ class ChessEncoder:
         return table
 
 
-class ChessDecoder:
+class ChessDecoder(BaseChessCodec):
     def __init__(self, table: EncodingTable, fen: str = DEFAULT_FEN_NOTATION):
-        self._board = chess.Board(fen)
         self._encoded_table = table
         self._move_queue = []
 
@@ -316,16 +327,7 @@ class ChessDecoder:
 
         self._weighted_history = []
 
-    def _get_next_move(self):
-        return self._move_queue.pop(0)
-
-    def _get_legal_moves(self):
-        #this is going to sound weird but the san sorted produces less moves, but i need it in uci form
-        sorted_moves = sorted(self._board.legal_moves, key=self._board.san)
-        return [move.uci() for move in sorted_moves]
-
-    def _count_legal_moves(self):
-        return self._board.legal_moves.count()
+        super().__init__(fen)
 
     def _decode_next_move(self):
         table_move = self._get_next_move()
@@ -361,23 +363,6 @@ class ChessDecoder:
                 self._weighted_history.append((start, weight, total_weight))
 
         self._board.push_uci(table_move)
-
-    def _build_weighted_table(
-        self, legal_moves: list[str]
-    ) -> tuple[list[tuple[str, int, int, int]], int]:
-        weighted_table = []
-        total_weight = 0
-
-        for move in legal_moves:
-            self._board.push_uci(move)
-            weight = max(1, self._count_legal_moves())
-            self._board.pop()
-
-            start = total_weight
-            total_weight += weight
-            weighted_table.append((move, start, total_weight, weight))
-
-        return weighted_table, total_weight
 
     def _pull_byte_from_buffer(self) -> int:
         byte_out = self._bit_buffer & 0xFF
