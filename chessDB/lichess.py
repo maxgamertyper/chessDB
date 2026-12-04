@@ -11,7 +11,7 @@ class LichessBot:
 
     def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str = None):
         if chapter_name == None: chapter_name = encodingTable.id
-        splits = encodingTable.get_game_bounds(50000, 3000) # split games by ~50kb pgn files or 3000 moves
+        splits = encodingTable.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
         chapters = []
         split_number = 1
 
