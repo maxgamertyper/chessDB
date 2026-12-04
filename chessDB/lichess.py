@@ -34,10 +34,10 @@ class LichessBot:
 
         return chapters
 
-    def _delete_chapter(self, study_id: str, chapter_id: str):
+    def _delete_chapter(self, chapter_id: str, study_id: str = None, ):
         study_id = study_id or self._study_id
-        r = self._client.studies._r.delete(f"api/study/{study_id}/{chapter_id}")
-        print(r)
+        resp = self._session.delete(f"https://lichess.org/api/study/{study_id}/{chapter_id}")
+        resp.raise_for_status()
 
 
     def _upload_individual(self, encodingTable, start, end, chapter_name):
@@ -72,7 +72,7 @@ class LichessBot:
             if i < len(games) - 1:
                 table.push_game_end()
 
-        if delete_chapter: self._delete_chapter(self._study_id, chapter_id)
+        if delete_chapter: self._delete_chapter(chapter_id)
 
         return table
 
@@ -96,7 +96,7 @@ class LichessBot:
 
         if delete_chapters:
             for chapter in chapter_ids:
-                self._delete_chapter(self._study_id, chapter)
+                self._delete_chapter(chapter)
 
         return table
 

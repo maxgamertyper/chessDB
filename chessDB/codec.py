@@ -157,7 +157,6 @@ class EncodingTable:
 
 
 class BaseChessCodec:
-
     def __init__(self, fen: str = DEFAULT_FEN_NOTATION):
         self._board = chess.Board(fen)
 
@@ -294,7 +293,7 @@ class ChessEncoder(BaseChessCodec):
     def calculateEncoding(self):
         table = EncodingTable(self._compression_type)
         game_number = 1
-        move_count = 0
+        move_count = 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
         self._add_metadata_to_board(1, table)
 
         while self._has_more_data():
