@@ -1,5 +1,4 @@
-from chessDB.codec import ChessEncoder, ChessDecoder
-from chessDB.enums import CompressionType
+from chessDB import CompressionType, ChessDecoder, ChessEncoder
 from chessDB.lichess import LichessBot
 import os
 from dotenv import load_dotenv
@@ -10,25 +9,26 @@ bot_token = os.getenv("BOT_TOKEN")
 study_key = os.getenv("STUDY_KEY") #idk if this is bad to show or not
 bot = LichessBot(bot_token, study_key)
 
+COMPRESSION_TO_USE = CompressionType.MIXED_RADIX
+
 def upload_chapter(encodearray, chapter_name):
-    encoder = ChessEncoder(encodearray, compression_type=CompressionType.MIXED_RADIX)
+    encoder = ChessEncoder(encodearray, compression_type=COMPRESSION_TO_USE)
 
     table = encoder.calculateEncoding()
 
-    chapter_links = bot.upload_table(table, chapter_name)
-    print(chapter_links)
+    chapter_ids = bot.upload_table(table, chapter_name)
+    return chapter_ids
 
 
-def read_chapter(chapter_id):
-    read_table = bot.read_chapter(chapter_id)
+def read_chapter(chapter_id, delete: bool):
+    read_table = bot.parse_chapter(chapter_id, delete)
 
     decoder = ChessDecoder(read_table)
     out_data = decoder.decodeData()
-    print(out_data)
     return out_data
 
-def read_chapters(chapter_ids):
-    read_table = bot.parse_chapters(chapter_ids)
+def read_chapters(chapter_ids, delete: bool):
+    read_table = bot.parse_chapters(chapter_ids, delete)
 
     decoder = ChessDecoder(read_table)
     return decoder.decodeData()
@@ -45,13 +45,13 @@ def to_file(file_name, data):
 
 if __name__ == "__main__":
 
-    #upload_chapter(read_file("signature.png"), "signature")
-    #to_file(
-    #    "output.txt",
-    #    read_chapter("{YOUR CHAPTER ID HERE}")
-    #)
-    #to_file(
-    #    "output.png",
-    #    read_chapters(["CHAPTER 1", "CHAPTER 2"])
-    #)
+    chapter_ids = upload_chapter(read_file("test.png"),"test input")
+
+    to_file(
+        "output.png",
+        read_chapters(chapter_ids, False)
+    )
+
+    #chapter ids can be saved and then read later as well
+
     pass
