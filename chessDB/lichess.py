@@ -4,14 +4,21 @@ import chess.pgn
 import io, re
 
 class LichessBot:
-    def __init__(self, token: str, studyID: str):
+    def __init__(self, token: str, studyID: str = None):
         self._session = berserk.TokenSession(token)
         self._client = berserk.Client(session=self._session)
         self._study_id = studyID
 
+    def set_study(self, studyId: str = None):
+        self._study_id = studyId
+
     def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str = None):
         if chapter_name == None: chapter_name = encodingTable.id
         splits = encodingTable.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
+
+        if len(splits) > 64: 
+            raise OverflowError("Data is too large to fit inside a singular study")
+
         chapters = []
         split_number = 1
 
