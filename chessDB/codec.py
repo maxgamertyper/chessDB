@@ -2,7 +2,7 @@ import chess, chess.pgn
 import bisect
 from datetime import date
 from .enums import CompressionType
-from . import headerInfo
+from . import header_info
 import secrets
 from itertools import groupby
 import math
@@ -34,7 +34,7 @@ class EncodingTable:
 
     def _make_nice_pgn(self, board, game_number):
         game = chess.pgn.Game.from_board(board)
-        game.headers["Event"] = f"Chess-Stenography {self.id}"
+        game.headers["Event"] = f"Chess-Steganography {self.id}"
         game.headers["Site"] = "https://github.com/maxgamertyper/chessDB"
         game.headers["Date"] = date.today().strftime("%Y.%m.%d")
         game.headers["Round"] = game_number
@@ -268,13 +268,13 @@ class ChessEncoder(BaseChessCodec):
             return move
 
     def _add_metadata_to_board(self, game_number: int, table):
-        compression_move = headerInfo.COMPRESSION_TO_HEADER_MOVE[self._compression_type]
+        compression_move = header_info.COMPRESSION_TO_HEADER_MOVE[self._compression_type]
         self._board.push_uci(compression_move)
         table.push_move(compression_move)
 
         #game number
         seq = game_number - 1
-        for _ in range(headerInfo.GAME_NUMBER_SEQUENCE_PLIES):
+        for _ in range(header_info.GAME_NUMBER_SEQUENCE_PLIES):
             legal_moves = self._get_legal_moves() 
             seq, move_index = divmod(seq, len(legal_moves))
             move = legal_moves[move_index]
@@ -293,7 +293,7 @@ class ChessEncoder(BaseChessCodec):
     def calculateEncoding(self):
         table = EncodingTable(self._compression_type)
         game_number = 1
-        move_count = 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
+        move_count = 1 + header_info.GAME_NUMBER_SEQUENCE_PLIES
         self._add_metadata_to_board(1, table)
 
         while self._has_more_data():
@@ -309,7 +309,7 @@ class ChessEncoder(BaseChessCodec):
                 move_count = 0
                 if self._has_more_data():
                     self._add_metadata_to_board(game_number, table)
-                    move_count += 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
+                    move_count += 1 + header_info.GAME_NUMBER_SEQUENCE_PLIES
 
         return table
 
@@ -391,7 +391,7 @@ class ChessDecoder(BaseChessCodec):
         sentinel = self._encoded_table.game_end_sentinel
         self._move_queue = []
 
-        header_len = 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
+        header_len = 1 + header_info.GAME_NUMBER_SEQUENCE_PLIES
 
         for game_num in sorted(ordered_games.keys()):
             moves = ordered_games[game_num]
@@ -402,7 +402,7 @@ class ChessDecoder(BaseChessCodec):
 
     def _skip_game_header(self):
         if len(self._move_queue) == 0: return
-        for _ in range(1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES):
+        for _ in range(1 + header_info.GAME_NUMBER_SEQUENCE_PLIES):
             header_move = self._move_queue.pop(0)
             self._board.push_uci(header_move)
 
@@ -412,10 +412,10 @@ class ChessDecoder(BaseChessCodec):
 
         #first ply
         w1_move = game.pop(0)
-        if w1_move not in headerInfo.HEADER_MOVE_TO_COMPRESSION:
+        if w1_move not in header_info.HEADER_MOVE_TO_COMPRESSION:
             raise ValueError(f"Unrecognized compression header move: {w1_move}")
 
-        compression_type = headerInfo.HEADER_MOVE_TO_COMPRESSION[w1_move]
+        compression_type = header_info.HEADER_MOVE_TO_COMPRESSION[w1_move]
         if self._compression_type == CompressionType.UNDETERMINED:
             self._compression_type = compression_type
         elif compression_type != self._compression_type:
@@ -427,7 +427,7 @@ class ChessDecoder(BaseChessCodec):
         self._board.push_uci(w1_move)
         radix = 1
 
-        for _ in range(headerInfo.GAME_NUMBER_SEQUENCE_PLIES):
+        for _ in range(header_info.GAME_NUMBER_SEQUENCE_PLIES):
             move = game.pop(0)
             legal_moves = self._get_legal_moves()
             move_index = legal_moves.index(move)
