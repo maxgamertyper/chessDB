@@ -296,7 +296,8 @@ class ChessEncoder:
                 self._board.reset()
                 game_number += 1
                 move_count = 0
-                self._add_metadata_to_board(game_number, table)
+                if self._has_more_data():
+                    self._add_metadata_to_board(game_number, table)
 
         return table
 
