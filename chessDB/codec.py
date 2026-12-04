@@ -189,7 +189,7 @@ class BaseChessCodec:
             return weighted_table, total_weight
 
 
-class ChessEncoder:
+class ChessEncoder(BaseChessCodec):
     def __init__(self, data: bytes, fen: str = DEFAULT_FEN_NOTATION, compression_type: CompressionType = CompressionType.MIXED_RADIX, include_metadata: bool = True):
         self._board = chess.Board(fen)
         self._encode_data = STARTING_BYTE_SENTINEL + data
@@ -310,6 +310,7 @@ class ChessEncoder:
                 move_count = 0
                 if self._has_more_data():
                     self._add_metadata_to_board(game_number, table)
+                    move_count += 1 + headerInfo.GAME_NUMBER_SEQUENCE_PLIES
 
         return table
 

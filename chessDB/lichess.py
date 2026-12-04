@@ -34,6 +34,11 @@ class LichessBot:
 
         return chapters
 
+    def _delete_chapter(self, study_id: str, chapter_id: str):
+        study_id = study_id or self._study_id
+        r = self._client.studies._r.delete(f"api/study/{study_id}/{chapter_id}")
+        print(r)
+
 
     def _upload_individual(self, encodingTable, start, end, chapter_name):
         comb_pgn = encodingTable.combined_pgn(start, end)
@@ -52,7 +57,7 @@ class LichessBot:
         
         return links[0]["id"]
 
-    def read_chapter(self, chapter_id: str):
+    def parse_chapter(self, chapter_id: str, delete_chapter: bool = False):
         pgn = self._client.studies.export_chapter(self._study_id, chapter_id)
         pgn_stream = io.StringIO(pgn)
         read_game = chess.pgn.read_game(pgn_stream)
@@ -67,9 +72,11 @@ class LichessBot:
             if i < len(games) - 1:
                 table.push_game_end()
 
+        if delete_chapter: self._delete_chapter(self._study_id, chapter_id)
+
         return table
 
-    def parse_chapters(self, chapter_ids):
+    def parse_chapters(self, chapter_ids, delete_chapters: bool = False):
         chapter_games = []
 
         for chapter_id in chapter_ids:
@@ -86,6 +93,10 @@ class LichessBot:
 
             if i < len(all_lines) - 1:
                 table.push_game_end()
+
+        if delete_chapters:
+            for chapter in chapter_ids:
+                self._delete_chapter(self._study_id, chapter)
 
         return table
 
