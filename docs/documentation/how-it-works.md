@@ -1,36 +1,178 @@
 # How It Works
 
-ChessDB stores data (`bytes`) as chess moves by either packing bits into the chess moves or adding to a running counter until the counter is equal to the input `bytes` object
+ChessDB stores binary data (`bytes`) as chess moves. It does this by using the available legal moves on a chessboard to represent information.
+
+There are three encoding modes:
+
+- `BIT_PACKING` extracts groups of bits from the input and uses them to select legal moves.
+- `MIXED_RADIX` uses a running numerical representation of the input data to determine move selections.
+- `WEIGHTED_ARITHMETIC` uses a similar numerical approach, but weights move selections based on the resulting board's mobility.
 
 ## Encoding
 
-When a `bytes` object is encoded, chessDB:
+When a `bytes` object is encoded, chessDB performs the following steps:
 
-1) Preprends a `0x01` byte to the object to avoid losing any starting 0 bits
-2) Uses the set encoding type (`MIXED_RADIX`, `BIT_PACKING`, or `WEIGHTED_ARITHMETIC`) to determine board state and needed variables
-3) Prepares a board and calculates the header ply according to `header_info.py -> GAME_NUMBER_SEQUENCE_PLIES`
-4) Loops through the possible moves taking as many bits as it can (`BIT_PACKING`) or multiplying up to the input data without going over (`MIXED_RADIX` and `WEIGHTED_ARITHMETIC`)
-5) Once a game is determined to have ended either by checking the chess baord or exceeding the maximum lichess move count (300), it starts a new game, jumping back to step 3.
-6) Once the entire `bytes` object is represented, it stops encoding and returns the data as an `EncodingTable` which provides a list of moves and game end markers as to be easily parsable by extrenal utilities
+1. **Prepare the input:** A `0x01` byte is prepended to the input. This preserves leading zero bits when the data is interpreted numerically and allows the original data to be reconstructed.
+2. **Initialize the encoder:** The selected compression mode (`BIT_PACKING`, `MIXED_RADIX`, or `WEIGHTED_ARITHMETIC`) determines which encoding algorithm and associated variables are initialized.
+3. **Prepare the game header:** A new chessboard is initialized, and the header moves are calculated using the configuration in `header_info.py`.
+4. **Encode the data:** The encoder repeatedly selects legal moves to represent the input data. `BIT_PACKING` extracts as many bits as can safely fit into the available legal moves, while `MIXED_RADIX` and `WEIGHTED_ARITHMETIC` use their respective numerical encoding algorithms.
+5. **Start additional games when necessary:** If the current game ends or reaches the maximum supported move count of 300, a new game is initialized and encoding continues from step 3.
+6. **Finish encoding:** Once the entire input has been represented, the encoder returns an `EncodingTable` containing the generated moves and game-end markers. This structure allows the encoded data to be parsed by external utilities.
 
 ## Decoding
 
-Decoding is very similar to the reverse of encoding:
+Decoding reverses the encoding process:
 
-1) Decoding loops over the moves inside of the `EncodingTable` and uses the `CompressionType` either specified or verified by the game header moves.
-2) For each move, the decoder checks if its the end of the game; if so, it takes the read data and adds it to either the running total, decoded bytes object, or a `weighted_history` variable.
-3) It reads the header moves of each game to determine its position in the move queue and how it should be added to the total amount of data before finally reading the data within the game.
-4) Once all games are read and the final `bytes` object is decided, it removes the starting `0x01` byte and returns the `bytes` object
+1. **Read the game header:** The decoder reads the header moves to determine the compression mode and the game's position in the overall encoding sequence.
+2. **Initialize the decoder:** The appropriate decoding algorithm and required variables are initialized using the header information and the selected `CompressionType`.
+3. **Decode the moves:** The decoder iterates through the remaining moves, determining their positions in the sorted legal-move lists and interpreting those positions according to the selected compression mode.
+4. **Handle game boundaries:** When a game ends, the decoder finalizes the data recovered from that game. Depending on the compression mode, this data is added to a running total, the decoded byte sequence, or `weighted_history`.
+5. **Reconstruct the payload:** The recovered data from each game is combined in the correct order to reconstruct the original byte sequence.
+6. **Return the original data:** The leading `0x01` byte is removed, and the resulting `bytes` object is returned.
 
 ## Example
 
-For the text `b"HI"` using the encoding `BIT_PACKING` and with `GAME_NUMBER_SEQUENCE_PLIES` set to 3:
+The following example demonstrates encoding and decoding the text `b"HI"` using `BIT_PACKING`, with `GAME_NUMBER_SEQUENCE_PLIES` set to `3`.
 
-`b"HI"` as a list of bytes is (in utf-8): `0b01001000 0b01001001` or `0x48 0x49`
+### Preparing the input
 
+The UTF-8 representation of `b"HI"` consists of two bytes:
+
+```text
+0x48 0x49
+```
+
+In binary:
+
+```text
+01001000 01001001
+```
+
+ChessDB prepends `0x01`, giving us:
+
+```text
+0x01 0x48 0x49
+```
+
+Or, in binary:
+
+```text
+00000001 01001000 01001001
+```
 
 ### Encoding
 
-First, we check `header_info.py` for the compression table map. In the `COMPRESSION_TO_HEADER_MOVE` dictionary, we see the line `CompressionType.BIT_PACKING: "c2c4"`
+**1. Determine the compression mode**
 
-thus our first move is `c2c4`
+First, we check `header_info.py` for the compression-to-header mapping.
+
+In the `COMPRESSION_TO_HEADER_MOVE` dictionary, we find:
+
+```python
+CompressionType.BIT_PACKING: "c2c4"
+```
+
+Therefore, the first move is `c2c4`.
+
+**2. Encode the game number**
+
+Next, we check `GAME_NUMBER_SEQUENCE_PLIES`, which is set to `3`.
+
+Since this is the first game, its game number is `0`. The encoder represents this using the first legal move three times, following the game's header encoding rules.
+
+In this example, the resulting header moves are:
+
+```python
+['c2c4', 'b8a6', 'b1a3', 'a6b4']
+```
+
+The first move identifies the compression mode, while the following three moves encode the game number.
+
+> **Note:** The game number is encoded least-significant ply first. For example, game number `2` would be represented as `100` under the simple binary interpretation, before accounting for the mixed-radix behavior of the header.
+
+**3. Encode the payload**
+
+After the header, the remaining moves represent the actual input data.
+
+At each position, the encoder counts the available legal moves and determines how many bits can safely be consumed.
+
+For example, suppose the current position has 21 legal moves.
+
+Since 21 is less than 32, five bits could represent values that exceed the available move indices. However, four bits can represent values from 0 through 15, all of which are valid indices.
+
+Therefore, the encoder consumes four bits.
+
+The first four bits of our input are:
+
+```text
+0000
+```
+
+This represents the value `0`, so the encoder selects the legal move at index `0`.
+
+The same process repeats for the remaining data. As the board changes, the number of available legal moves changes as well, which can affect how many bits are consumed per move.
+
+The resulting sequence for this example is:
+
+```python
+[
+    'c2c4', 'b8a6', 'b1a3', 'a6b4',
+    'a3b5', 'b4a6', 'd1a4',
+    'g8h6', 'a4a3', 'h6g4'
+]
+```
+
+These moves are stored in `EncodingTable.moves`.
+
+### Decoding
+
+Decoding reverses the process using the generated moves.
+
+**1. Read the header**
+
+The decoder reads the first four moves:
+
+```python
+['c2c4', 'b8a6', 'b1a3', 'a6b4']
+```
+
+Using the header mappings and game-number encoding rules, it identifies:
+
+- Compression mode: `BIT_PACKING`
+- Game number: `0`
+
+**2. Decode the payload moves**
+
+The remaining moves contain the encoded data:
+
+```python
+['a3b5', 'b4a6', 'd1a4', 'g8h6', 'a4a3', 'h6g4']
+```
+
+For each move, the decoder reconstructs the corresponding board position and calculates the sorted list of legal moves.
+
+It then finds the move's index in that list. This index represents the value that was originally encoded.
+
+For example, if `a3b5` is at index `0`, its corresponding value is:
+
+```text
+0x0
+```
+
+The decoder repeats this process for every payload move, recovering the original sequence of bits.
+
+**3. Reconstruct the original bytes**
+
+Once all moves have been decoded, the resulting data is:
+
+```text
+0x01 0x48 0x49
+```
+
+Finally, the decoder removes the leading `0x01` byte and returns:
+
+```python
+b"HI"
+```
+
+This matches the original input.
