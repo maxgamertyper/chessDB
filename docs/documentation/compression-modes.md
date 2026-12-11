@@ -17,7 +17,7 @@ For example, if a position has 21 moves avaliable:
 
 This process repeats for each position until all input data has been encoded.
 
-see [fromat-spec.md](format-spec.md) and [how-it-works.md](how-it-works.md) for more specific information
+see [format-spec.md](format-spec.md) and [how-it-works.md](how-it-works.md) for more specific information
 
 
 ### Example
@@ -77,7 +77,7 @@ After the header, the remaining moves represent the actual input data.
 
 At each position, the encoder counts the available legal moves and determines how many bits can safely be consumed.
 
-For example, the intial position *after header moves* has 21 legal moves.
+For example, the initial position *after header moves* has 21 legal moves.
 
 Since 21 is less than 32, five bits could represent values that exceed the available move indices. However, four bits can represent values from 0 through 15, all of which are valid indices.
 
@@ -178,7 +178,9 @@ remaining_quotient //= 33
 # giving 2546
 ```
 
-The same process repeats for the remaining data. As the board changes, the number of available legal moves changes as well, which changed the radix in each move.
+This practically creates the digit for the current radix.
+
+The same process repeats for the remaining data. As the board changes, the number of available legal moves changes as well, which changes the radix in each move.
 
 The resulting sequence for this example is:
 
@@ -258,7 +260,7 @@ The first move identifies the compression mode, while the following three moves 
 
 After the header, the remaining moves represent the actual input data.
 
-At each position, the encoder counts the available legal moves and then builds a table to determine the amount of future possible moves. 
+At each position, the encoder builds a weighted table using the available legal moves. Each move is assigned a weight based on the resulting board's mobility, allowing the encoder to account for future encoding possibilities.
 
 > In terms of decimal, the number representing `0x014849` is `84041`
 
@@ -333,8 +335,8 @@ These moves are stored in `EncodingTable.moves`.
 
 ## Comparison
 
-| Mode | Approach | Speed | Size |
+| Mode | Approach | Speed | Moves Required |
 | :---: | :--- | :---: | :---: |
-| BIT_PACKING | Extract a set amount of bits based on the amount of legal moves. | Very Fast | Large
-| MIXED_RADIX | Treats the input data as a number and uses the amount of legal moves as a radix until the input number is reached | Moderate | Moderate
-| WEIGHTED_ARITHMETIC | Adds onto mixed radix by taking into account the amount of legal moves in the following ply keeping the radix high | Slow | Small |
+| BIT_PACKING | Extract a set amount of bits based on the amount of legal moves. | Very Fast | More |
+| MIXED_RADIX | Treats the input data as a number and uses the amount of legal moves as a radix until the input number is reached | Moderate | Moderate |
+| WEIGHTED_ARITHMETIC | Adds onto mixed radix by taking into account the amount of legal moves in the following ply keeping the radix high | Slow | Fewer |
