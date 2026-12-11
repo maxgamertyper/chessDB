@@ -6,6 +6,8 @@ ChessDB represents binary data (`bytes`) using sequences of chess moves. Each en
 
 A single payload may span multiple games. Each game is identified by its header, allowing the decoder to reconstruct the original data in the correct order.
 
+[To README](../../README.md)
+
 ## Game Structure
 
 An encoded game consists of two main components:

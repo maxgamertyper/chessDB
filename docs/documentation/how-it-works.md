@@ -8,6 +8,8 @@ There are three encoding modes:
 - `MIXED_RADIX` uses a running numerical representation of the input data to determine move selections.
 - `WEIGHTED_ARITHMETIC` uses a similar numerical approach, but weights move selections based on the resulting board's mobility.
 
+[To README](../../README.md)
+
 ## Encoding
 
 When a `bytes` object is encoded, chessDB performs the following steps:
