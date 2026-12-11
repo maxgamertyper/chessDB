@@ -16,7 +16,7 @@ chessDB is a fun experiment in encoding binary data into chess moves. It convert
 
 ## 🔓 How It Works
 
-Each game starts with a few header moves (compression type and game number). After that, every move is chosen from the position's sorted list of legal moves, so the choice of move carries data. Decoding reverses the process. See [docs/how-it-works.md](docs/how-it-works.md) for details.
+Each game starts with a few header moves (compression type and game number). After that, every move is chosen from the position's sorted list of legal moves, so the choice of move carries data. Decoding reverses the process. See [docs/documentation/how-it-works.md](docs/documentation/how-it-works.md) for details.
 
 ## 🛣️ Getting Started
 
@@ -95,15 +95,15 @@ chessDB supports multiple compression modes, each with its own advantages and tr
 | `MIXED_RADIX` | Uses the number of legal moves as the radix for each position. Fast computation and compact games. Default mode. |
 | `WEIGHTED_ARITHMETIC` | Weights moves based on the resulting position's mobility. Produces the smallest games, but takes longer to compute. |
 
-More in [docs/compression-modes.md](docs/compression-modes.md).
+More in [docs/documentation/compression-modes.md](docs/documentation/compression-modes.md).
 
 
 ## 📖 Docs
 
-- [How it works](docs/how-it-works.md)
-- [Format specification](docs/format-spec.md)
-- [Compression modes](docs/compression-modes.md)
-- [Lichess notes](docs/lichess.md)
+- [How it works](docs/documentation/how-it-works.md)
+- [Format specification](docs/documentation/format-spec.md)
+- [Compression modes](docs/documentation/compression-modes.md)
+- [Lichess notes](docs/documentation/lichess.md)
 
 ## 🏁 Limitations
 
