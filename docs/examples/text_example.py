@@ -20,8 +20,8 @@ def upload_chapter(encodearray, chapter_name):
     return chapter_id
 
 
-def read_chapter(study_id):
-    read_table = bot.parse_chapter(study_id)
+def read_chapter(chapter_id):
+    read_table = bot.parse_chapter(chapter_id)
 
     decoder = ChessDecoder(read_table)
     out_data = decoder.decodeData()
