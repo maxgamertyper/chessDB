@@ -21,18 +21,28 @@ class EncodingTable:
 
         self.compression_type = compression_type
 
-    def push_move(self, move: str):
+    def push_move(self, move: str) -> None:
         self.moves.append(move)
 
-    def push_game_end(self):
+    def push_game_end(self) -> None:
         self.moves.append(self.game_end_sentinel)
         self.game_count += 1
         self._game_indexes.append(len(self.moves))
 
-    def get_raw_moves(self):
+    def get_raw_moves(self) -> list[str]:
         return self.moves
 
-    def _make_nice_pgn(self, board, game_number):
+    def _make_nice_pgn(self, board: chess.Board, game_number: int) -> str:
+        """
+        Makes the pgn of the game provided with set pgn headers.
+
+        Args:
+            board: The game board to get moves from.
+            game_number: The game number.
+
+        Returns:
+            The pgn of the uploaded game.
+        """
         game = chess.pgn.Game.from_board(board)
         game.headers["Event"] = f"Chess-Steganography {self.id}"
         game.headers["Site"] = "https://github.com/maxgamertyper/chessDB"
@@ -42,7 +52,13 @@ class EncodingTable:
         game.headers["Black"] = "Sphinx"
         return str(game)
 
-    def to_pgns(self):
+    def to_pgns(self) -> list[str]:
+        """
+        Split the internal moves by game and return as a list of pgns.
+
+        Returns:
+            a list of pgns representing each game in the move set.
+        """
         board = chess.Board()
         game_pgns = []
 
@@ -58,13 +74,29 @@ class EncodingTable:
 
         return game_pgns
 
-    def _get_starting_pgn_length(self):
+    def _get_starting_pgn_length(self) -> int:
+        """
+        Calculates the byte-length of a pgn; Used to split games for Lichess uploads
+
+        Returns:
+            The length of the pgn in terms of bytes
+        """
         empty_table = EncodingTable(self.compression_type,self.game_end_sentinel)
         pgn = empty_table.combined_pgn()
 
         return len(pgn.encode("utf-8"))
 
-    def get_game_bounds(self, size: int, moves: int):
+    def get_game_bounds(self, size: int, nodes: int) -> list[tuple[int, int]]:
+        """
+        Calculates how the games in self.moves should be split using pgn size and node count.
+
+        Args:
+            size: The maximum size of the pgn in terms of bytes.
+            nodes: The maximum number of nodes to be included in the pgn.
+
+        Returns:
+            a list of tuples representing a starting and ending game to split the pgn into following the given parameter rules.
+        """
         overhead = 6
         base = self._get_starting_pgn_length()
         bounds = []
@@ -72,9 +104,9 @@ class EncodingTable:
         split_bytes, split_moves = base, 0
         game_number, game_bytes, game_moves = 1, 0, 0
 
-        def close_game():
+        def close_game() -> None:
             nonlocal split_start, split_bytes, split_moves
-            if (split_bytes + game_bytes > size or split_moves + game_moves > moves) and split_start < game_number:
+            if (split_bytes + game_bytes > size or split_moves + game_moves > nodes) and split_start < game_number:
                 bounds.append((split_start, game_number - 1))
                 split_start = game_number
                 split_bytes, split_moves = base, 0
@@ -94,7 +126,18 @@ class EncodingTable:
         bounds.append((split_start, game_number))
         return bounds
 
-    def combined_pgn(self, first_game: int = -1, last_game: int = math.inf):
+    def combined_pgn(self, first_game: int = -1, last_game: int = math.inf) -> str:
+        """
+        Returns a pgn of the games from first_game (exclusive unless less than 1) and last_game (inclusive). 
+        To include multiple games into one pgn, they are represented as variations.
+
+        Args:
+            first_game: exclusive unless less than 1. The game before analysis into the pgn. Defaults to -1.
+            last_game (int, optional): _description_. Defaults to math.inf.
+
+        Returns:
+            The pgn of the combined games.
+        """
         master_game = chess.pgn.Game()
         board = chess.Board()
 
@@ -133,7 +176,13 @@ class EncodingTable:
 
         return str(master_game)
 
-    def split_games(self):
+    def split_games(self) -> list[list[str]]:
+        """
+        Splits the table's moves by the game end sentinel and returns each game as a list of moves.
+
+        Returns:
+            a list of each game as a list of moves.
+        """
         games = [
             list(group)
             for is_sentinel, group in groupby(
