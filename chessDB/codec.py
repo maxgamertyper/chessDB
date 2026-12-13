@@ -210,11 +210,13 @@ class BaseChessCodec:
         self._board = chess.Board(fen)
 
     def _get_legal_moves(self):
+        # this must be deterministic and the same in both the decoder and encoder.
         sorted_moves = sorted(self._board.legal_moves, key=self._board.san)
+        # sorts legal moves by their san representation then returns their uci counterpart
         return [move.uci() for move in sorted_moves]
 
     def _get_next_move(self):
-            return self._move_queue.pop(0)
+        return self._move_queue.pop(0)
     
     def _count_legal_moves(self):
         return self._board.legal_moves.count()
@@ -222,19 +224,35 @@ class BaseChessCodec:
     def _build_weighted_table(
             self, legal_moves: list[str]
         ) -> tuple[list[tuple[str, int, int, int]], int]:
-            weighted_table = []
-            total_weight = 0
-    
-            for move in legal_moves:
-                self._board.push_uci(move)
-                weight = max(1, self._count_legal_moves())
-                self._board.pop()
-    
-                start = total_weight
-                total_weight += weight
-                weighted_table.append((move, start, total_weight, weight))
-    
-            return weighted_table, total_weight
+        """
+        Generates a weighted table using the available legal moves.
+        Used for CompressionType.WEIGHTED_ARITHMETIC.
+
+        Calculates the weight of each move by counting the legal moves
+        available after making that move. Appends each move, its start,
+        end, and weight to the table.
+
+        Args:
+            legal_moves: A list of UCI move strings that are legal
+                in the current board state.
+
+        Returns:
+            A tuple containing the weighted table and the total
+            weight calculated for the current move set.
+        """
+        weighted_table = []
+        total_weight = 0
+
+        for move in legal_moves:
+            self._board.push_uci(move)
+            weight = max(1, self._count_legal_moves())
+            self._board.pop()
+
+            start = total_weight
+            total_weight += weight
+            weighted_table.append((move, start, total_weight, weight))
+
+        return weighted_table, total_weight
 
 
 class ChessEncoder(BaseChessCodec):
