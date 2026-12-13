@@ -60,7 +60,8 @@ Therefore, the first move is `c2c4`.
 
 **2. Encode the game number**
 
-Since this is the first game, its game number is `0`. The encoder represents this using the first legal move three times, following the game's header encoding rules.
+Since this is the first game, its game number is `1`. The encoder represents this using the first legal move three times, following the game's header encoding rules. 
+The encoder subtracts one from the game count to make the encoding zero-based.
 
 In this example, the resulting header moves are:
 

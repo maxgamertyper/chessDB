@@ -18,7 +18,7 @@ When a `bytes` object is encoded, chessDB performs the following steps:
 2. **Initialize the encoder:** The selected compression mode (`BIT_PACKING`, `MIXED_RADIX`, or `WEIGHTED_ARITHMETIC`) determines which encoding algorithm and associated variables are initialized.
 3. **Prepare the game header:** A new chessboard is initialized, and the header moves are calculated using the configuration in `header_info.py`.
 4. **Encode the data:** The encoder repeatedly selects legal moves to represent the input data. `BIT_PACKING` extracts as many bits as can safely fit into the available legal moves, while `MIXED_RADIX` and `WEIGHTED_ARITHMETIC` use their respective numerical encoding algorithms.
-5. **Start additional games when necessary:** If the current game ends or reaches the maximum supported move count of 300, a new game is initialized and encoding continues from step 3.
+5. **Start additional games when necessary:** If the current game ends or reaches the maximum supported move count of 300 (600 plies), a new game is initialized and encoding continues from step 3.
 6. **Finish encoding:** Once the entire input has been represented, the encoder returns an `EncodingTable` containing the generated moves and game-end markers. This structure allows the encoded data to be parsed by external utilities.
 
 ## Decoding
@@ -70,7 +70,8 @@ Therefore, the first move is `c2c4`.
 
 Next, we check `GAME_NUMBER_SEQUENCE_PLIES`, which is set to `3`.
 
-Since this is the first game, its game number is `0`. The encoder represents this using the first legal move three times, following the game's header encoding rules.
+Since this is the first game, its game number is `1`. The encoder represents this using the first legal move three times, following the game's header encoding rules.
+The encoder subtracts one from the game count to make the encoding zero-based.
 
 In this example, the resulting header moves are:
 
@@ -129,7 +130,7 @@ The decoder reads the first four moves:
 Using the header mappings and game-number encoding rules, it identifies:
 
 - Compression mode: `BIT_PACKING`
-- Game number: `0`
+- Game number: `1`
 
 **2. Decode the payload moves**
 

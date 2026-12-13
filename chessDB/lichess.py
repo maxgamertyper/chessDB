@@ -4,10 +4,10 @@ import chess.pgn
 import io, re
 
 class LichessBot:
-    def __init__(self, token: str, studyID: str = None):
+    def __init__(self, token: str, study_id: str = None):
         self._session = berserk.TokenSession(token)
         self._client = berserk.Client(session=self._session)
-        self._study_id = studyID
+        self._study_id = study_id
 
     def set_study(self, study_id: str) -> None:
         """
@@ -33,7 +33,7 @@ class LichessBot:
         Returns:
             A list of uploaded chapter IDs.
         """
-        if chapter_name == None: chapter_name = encoding_table.id
+        if chapter_name is None: chapter_name = encoding_table.id
         splits = encoding_table.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
 
         if len(splits) > 64: 
@@ -56,7 +56,7 @@ class LichessBot:
 
     def _delete_chapter(self, chapter_id: str, study_id: str = None) -> None:
         """
-        Deletes a chapter using the specified chapter ID, optionally include a study ID or use the bot's
+        Deletes a chapter using the specified chapter ID, optionally include a study ID or use the bot's internal study id.
 
         Args:
             chapter_id: The ID of the chapter to be deleted
