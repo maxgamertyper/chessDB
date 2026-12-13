@@ -93,7 +93,7 @@ chapter_ids = bot.upload_table(encoded_table, "Test Chapter Upload")
 print(chapter_ids)
 ```
 
-ChessDB stores the encoded move sequences as variations within a Lichess study chapter. These variations are combined into a PGN using `EncodingTable.combined_pgn()`. Game splits are calculated through `EncodingTable.split_games()`. The built-in Lichess module of chessDB maxes node count at 2900 and 50kb of data to make sure moves aren't cut-off.
+ChessDB stores the encoded move sequences as variations within a Lichess study chapter. These variations are combined into a PGN using `EncodingTable.combined_pgn()`. Game splits are calculated through `EncodingTable.get_game_bounds()`. The built-in Lichess module of chessDB maxes node count at 2900 and 50kb of data to make sure moves aren't cut-off.
 
 
 ### Retrieving Data

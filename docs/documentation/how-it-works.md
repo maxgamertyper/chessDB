@@ -40,27 +40,19 @@ The following example demonstrates encoding and decoding the text `b"HI"` using 
 
 The UTF-8 representation of `b"HI"` consists of two bytes:
 
-```text
-0x48 0x49
-```
+`0x48 0x49`
 
 In binary:
 
-```text
-01001000 01001001
-```
+`01001000 01001001`
 
 ChessDB prepends `0x01`, giving us:
 
-```text
-0x01 0x48 0x49
-```
+`0x01 0x48 0x49`
 
 Or, in binary:
 
-```text
-00000001 01001000 01001001
-```
+`00000001 01001000 01001001`
 
 ### Encoding
 
@@ -70,9 +62,7 @@ First, we check `header_info.py` for the compression-to-header mapping.
 
 In the `COMPRESSION_TO_HEADER_MOVE` dictionary, we find:
 
-```python
-CompressionType.BIT_PACKING: "c2c4"
-```
+`CompressionType.BIT_PACKING: "c2c4"`
 
 Therefore, the first move is `c2c4`.
 
@@ -106,9 +96,7 @@ Therefore, the encoder consumes four bits.
 
 The first four bits of our input are:
 
-```text
-0000
-```
+`0000`
 
 This represents the value `0`, so the encoder selects the legal move at index `0`.
 
