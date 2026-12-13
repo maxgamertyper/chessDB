@@ -1,4 +1,3 @@
-# yourpackage/__init__.py
 from .enums import CompressionType
 from .codec import ChessEncoder, ChessDecoder, EncodingTable
 
@@ -11,7 +10,7 @@ __all__ = [
 ]
 
 def __getattr__(name):
-    #this way it doesnt import berserk if they arent using it
+    #this way it doesn't import berserk if they aren't using it
     if name == "LichessBot":
         from .lichess import LichessBot
         return LichessBot

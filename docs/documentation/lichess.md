@@ -51,7 +51,7 @@ As mentioned previously, an API token is required to use the Lichess Integration
 
 The `berserk` library does not currently provide a convenient method for creating a Lichess study through its API. As a result, users must create a study manually before using ChessDB's Lichess integration.
 
-Because of this, you need to either initialize the bot with a study id in mind, set it later with `bot.set_study`, or pass it as a paramater to each function that needs it.
+Because of this, you need to either initialize the bot with a study id in mind, set it later with `bot.set_study`, or pass it as a parameter to each function that needs it.
 
 1) Open Lichess and login.
 
@@ -84,7 +84,7 @@ Example Code:
 ```py
 data = b"HI"
 bot = LichessBot(bot_token, "my study_id")
-# if youre wondering how to find a study id, 
+# if you're wondering how to find a study id, 
 encoder = ChessEncoder(data, compression_type = COMPRESSION_TO_USE)
 # encodes the data into chess moves
 encoded_table = encoder.calculateEncoding()

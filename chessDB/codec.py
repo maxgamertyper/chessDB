@@ -11,10 +11,10 @@ DEFAULT_FEN_NOTATION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
 STARTING_BYTE_SENTINEL = b"\x01"
 
 class EncodingTable:
-    def __init__(self, compression_type: CompressionType, game_end_senteinel: str = "GEnd"):
+    def __init__(self, compression_type: CompressionType, game_end_sentinel: str = "GEnd"):
         self.moves = []
         self.game_count = 1
-        self.game_end_sentinel = game_end_senteinel
+        self.game_end_sentinel = game_end_sentinel
         self.id = secrets.token_hex(8)
         self._game_indexes = []
         # this is technically "1-indexed" really it just labels the end of each game

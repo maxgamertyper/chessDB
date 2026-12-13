@@ -135,7 +135,7 @@ class LichessBot:
         if studyId == None: studyId = self._study_id
 
         pgns = self._client.studies.export(studyId)
-        #can be shorter when v0.14.0 releases with the paramaters
+        #can be shorter when v0.14.0 releases with the parameters
         study_data = []
 
         for pgn in pgns:
