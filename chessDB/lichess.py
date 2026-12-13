@@ -9,16 +9,16 @@ class LichessBot:
         self._client = berserk.Client(session=self._session)
         self._study_id = studyID
 
-    def set_study(self, studyId: str) -> None:
+    def set_study(self, study_id: str) -> None:
         """
         Sets the bot's default study ID
 
         Args:
             study_id: The ID of the study.
         """
-        self._study_id = studyId
+        self._study_id = study_id
 
-    def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str | None = None) -> list[str]:
+    def upload_table(self, encoding_table: codec.EncodingTable, chapter_name: str | None = None) -> list[str]:
         """
         Uploads an encoding table to Lichess, optionally specifying a chapter name.
 
@@ -33,8 +33,8 @@ class LichessBot:
         Returns:
             A list of uploaded chapter IDs.
         """
-        if chapter_name == None: chapter_name = encodingTable.id
-        splits = encodingTable.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
+        if chapter_name == None: chapter_name = encoding_table.id
+        splits = encoding_table.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
 
         if len(splits) > 64: 
             raise OverflowError("Data is too large to fit inside a singular study")
@@ -44,7 +44,7 @@ class LichessBot:
 
         for start_game, end_game in splits:
             link = self._upload_individual(
-                encodingTable, 
+                encoding_table, 
                 start_game, 
                 end_game, 
                 f"{chapter_name} (split: {split_number})"
@@ -67,12 +67,12 @@ class LichessBot:
         resp.raise_for_status()
 
 
-    def _upload_individual(self, encodingTable: codec.EncodingTable, start: int, end: int, chapter_name: str) -> str:
+    def _upload_individual(self, encoding_table: codec.EncodingTable, start: int, end: int, chapter_name: str) -> str:
         """
         Uploads the pgn of a set of games to Lichess. Start is exclusive unless less than 1. End is inclusive.
 
         Args:
-            encodingTable: The table to grab the games from.
+            encoding_table: The table to grab the games from.
             start: Exclusive unless less than 1; the starting game (from the table) to include in the pgn.
             end: Inclusive; the ending game (from the table) to include in the pgn.
             chapter_name (str): The name of the chapter to upload.
@@ -81,9 +81,9 @@ class LichessBot:
             e: general berserk error, could be rate limit, could be a lot of other things.
 
         Returns:
-            id of newly uploaded chapter.
+            id of newly uploaded chapter or -1
         """
-        comb_pgn = encodingTable.combined_pgn(start, end)
+        comb_pgn = encoding_table.combined_pgn(start, end)
 
         try:
             links = self._client.studies.import_pgn(
@@ -95,7 +95,7 @@ class LichessBot:
             raise e
 
         if links[0] == []:
-            return -1
+            return "-1"
         
         return links[0]["id"]
 
@@ -248,17 +248,17 @@ class LichessBot:
 
         return study_data
 
-    def get_estimated_payloads(self, studyID: str | None = None) -> dict[str, list[str]]:
+    def get_estimated_payloads(self, study_id: str | None = None) -> dict[str, list[str]]:
         """
         Groups chapters in a study by their name. Uses ` (split: ` to determine whether the start of the name matches.
 
         Args:
-            studyID: The study ID to analyze. Defaults to the bot's internal study ID.
+            study_id: The study ID to analyze. Defaults to the bot's internal study ID.
 
         Returns:
             returns a dictionary mapping the payload names to their chapter IDs. 
         """
-        study_data = self.get_chapters_from_study(studyID)
+        study_data = self.get_chapters_from_study(study_id)
 
         found_names = set()
         grouped_chapters = {}

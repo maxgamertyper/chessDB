@@ -52,7 +52,7 @@ load_dotenv()
 bot = LichessBot(os.environ["LICHESS_TOKEN"], studyID="your_study_id")
 
 # Encode (MIXED_RADIX is the default; pass compression_type=... to change it)
-table = ChessEncoder(b"TEST DATA", compression_type=CompressionType.MIXED_RADIX).calculateEncoding()
+table = ChessEncoder(b"TEST DATA", compression_type=CompressionType.MIXED_RADIX).calculate_encoding()
 
 # Upload encoded data to Lichess with chapter name "my-data"
 bot.upload_table(table, chapter_name="my-data")
@@ -61,7 +61,7 @@ bot.upload_table(table, chapter_name="my-data")
 payloads = bot.get_estimated_payloads()
 downloaded = bot.parse_chapters(payloads["my-data"])
 
-decoded = ChessDecoder(downloaded).decodeData()
+decoded = ChessDecoder(downloaded).decode_data()
 print(decoded)
 ```
 

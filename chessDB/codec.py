@@ -256,10 +256,9 @@ class BaseChessCodec:
 
 
 class ChessEncoder(BaseChessCodec):
-    def __init__(self, data: bytes, compression_type: CompressionType = CompressionType.MIXED_RADIX, include_metadata: bool = True, fen: str = DEFAULT_FEN_NOTATION):
+    def __init__(self, data: bytes, compression_type: CompressionType = CompressionType.MIXED_RADIX, fen: str = DEFAULT_FEN_NOTATION):
         self._board = chess.Board(fen)
         self._encode_data = STARTING_BYTE_SENTINEL + data
-        self._include_metadata = include_metadata
 
         self._bit_buffer = 0
         self._data_head = 0

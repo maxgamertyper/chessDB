@@ -49,9 +49,9 @@ For example, with a simple decimal representation:
 
 | Game Number | Representation |
 | :---: | :---: |
-| 0 | 000 |
-| 1 | 100 |
-| 2 | 200 |
+| 1 | 000 |
+| 2 | 100 |
+| 3 | 200 |
 | 12 | 21 |
 | 123 | 321 |
 
