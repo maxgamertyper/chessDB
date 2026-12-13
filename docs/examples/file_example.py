@@ -14,7 +14,7 @@ COMPRESSION_TO_USE = CompressionType.MIXED_RADIX
 def upload_chapter(encodearray, chapter_name):
     encoder = ChessEncoder(encodearray, compression_type=COMPRESSION_TO_USE)
 
-    table = encoder.calculateEncoding()
+    table = encoder.calculate_encoding()
 
     chapter_ids = bot.upload_table(table, chapter_name)
     return chapter_ids
@@ -24,14 +24,14 @@ def read_chapter(chapter_id, delete: bool):
     read_table = bot.parse_chapter(chapter_id, delete)
 
     decoder = ChessDecoder(read_table)
-    out_data = decoder.decodeData()
+    out_data = decoder.decode_data()
     return out_data
 
 def read_chapters(chapter_ids, delete: bool):
     read_table = bot.parse_chapters(chapter_ids, delete)
 
     decoder = ChessDecoder(read_table)
-    return decoder.decodeData()
+    return decoder.decode_data()
 
 def read_file(file_name):
     encode_data = None

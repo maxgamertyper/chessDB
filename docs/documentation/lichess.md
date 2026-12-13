@@ -87,7 +87,7 @@ bot = LichessBot(bot_token, "my study_id")
 # if you're wondering how to find a study id, 
 encoder = ChessEncoder(data, compression_type = COMPRESSION_TO_USE)
 # encodes the data into chess moves
-encoded_table = encoder.calculateEncoding()
+encoded_table = encoder.calculate_encoding()
 # uploads the table information to Lichess
 chapter_ids = bot.upload_table(encoded_table, "Test Chapter Upload")
 print(chapter_ids)
@@ -126,7 +126,7 @@ read_table = bot.parse_chapter(chapter_id)
 read_table = bot.parse_chapters([chapter_id1, chapter_id2])
 
 decoder = ChessDecoder(read_table)
-out_data = decoder.decodeData()
+out_data = decoder.decode_data()
 ```
 
 ## Additional Functions
@@ -147,7 +147,7 @@ read_table = bot.parse_chapter(chapter_id, True)
 read_table = bot.parse_chapters([chapter_id1, chapter_id2], True)
 
 decoder = ChessDecoder(read_table)
-out_data = decoder.decodeData()
+out_data = decoder.decode_data()
 return out_data
 ```
 

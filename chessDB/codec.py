@@ -256,7 +256,7 @@ class BaseChessCodec:
 
 
 class ChessEncoder(BaseChessCodec):
-    def __init__(self, data: bytes, compression_type: CompressionType = CompressionType.MIXED_RADIX, include_metadata: bool = True, fen: str = DEFAULT_FEN_NOTATION,):
+    def __init__(self, data: bytes, compression_type: CompressionType = CompressionType.MIXED_RADIX, include_metadata: bool = True, fen: str = DEFAULT_FEN_NOTATION):
         self._board = chess.Board(fen)
         self._encode_data = STARTING_BYTE_SENTINEL + data
         self._include_metadata = include_metadata
@@ -275,13 +275,15 @@ class ChessEncoder(BaseChessCodec):
 
         super().__init__(fen)
 
-    def _get_next_data_byte(self):
+    def _get_next_data_byte(self) -> int:
+        """returns the next byte inside of the data"""
         byte_data = self._encode_data[self._data_head]
         self._data_head += 1
         self._bytes_in_array -= 1
         return byte_data
 
-    def _get_next_bits(self, bits: int):
+    def _get_next_bits(self, bits: int) -> int:
+        """returns the next N bits inside of the data and adds them to a buffer if need be"""
         while self._bits_in_buffer < bits:
             if self._bytes_in_array > 0:
                 next_byte = self._get_next_data_byte() & 0xFF
@@ -298,7 +300,14 @@ class ChessEncoder(BaseChessCodec):
 
         return output_int
 
-    def _get_next_move(self):
+    def _get_next_move(self) -> str:
+        """
+        The calculation function for which move should be used while data is still left to be encoded.
+        Uses the encoder's compression type to determine how to encode the next move.
+
+        Returns:
+            The move to use in UCI format.
+        """
         legal_moves = self._get_legal_moves()
 
         if self._compression_type == CompressionType.BIT_PACKING:
@@ -334,7 +343,14 @@ class ChessEncoder(BaseChessCodec):
             self._remaining_quotient = new_quotient * weight + (mod - start)
             return move
 
-    def _add_metadata_to_board(self, game_number: int, table):
+    def _add_metadata_to_board(self, game_number: int, table: EncodingTable) -> None:
+        """
+        calculates and adds the metadata to the table for when a new game is created.
+
+        Args:
+            game_number: The current game number.
+            table: The encoding table to add the moves to. 
+        """
         compression_move = header_info.COMPRESSION_TO_HEADER_MOVE[self._compression_type]
         self._board.push_uci(compression_move)
         table.push_move(compression_move)
@@ -348,7 +364,8 @@ class ChessEncoder(BaseChessCodec):
             self._board.push_uci(move)
             table.push_move(move)
 
-    def _has_more_data(self):
+    def _has_more_data(self) -> bool:
+        """Uses the compression type to determine if there is more data that needs to be encoded"""
         if self._compression_type == CompressionType.BIT_PACKING:
             return self._bytes_in_array > 0 or self._bits_in_buffer > 0
         elif self._compression_type == CompressionType.MIXED_RADIX:
@@ -357,7 +374,13 @@ class ChessEncoder(BaseChessCodec):
             return not self._finished
         return False
 
-    def calculateEncoding(self):
+    def calculate_encoding(self) -> EncodingTable:
+        """
+        Uses the specified data and compression type to encode the data into chess moves.
+
+        Returns:
+            The EncodingTable corresponding to the data inputted at initialization.
+        """
         table = EncodingTable(self._compression_type)
         game_number = 1
         move_count = 1 + header_info.GAME_NUMBER_SEQUENCE_PLIES
@@ -397,7 +420,8 @@ class ChessDecoder(BaseChessCodec):
 
         super().__init__(fen)
 
-    def _decode_next_move(self):
+    def _decode_next_move(self) -> None:
+        """similar to ChessEncoder's _get_next_move(), decodes the move based on current state and compression type"""
         table_move = self._get_next_move()
 
         if table_move == self._encoded_table.game_end_sentinel:
@@ -433,12 +457,27 @@ class ChessDecoder(BaseChessCodec):
         self._board.push_uci(table_move)
 
     def _pull_byte_from_buffer(self) -> int:
+        """Pulls a byte from the buffer and shifts the bit buffer accordingly"""
         byte_out = self._bit_buffer & 0xFF
         self._bit_buffer >>= 8
         self._bits_in_buffer -= 8
         return byte_out
 
-    def _decode_metadata(self):
+    def _decode_metadata(self) -> None:
+        """
+        Validates and organizes the encoded games before decoding.
+
+        Extracts the sequence number from each game's metadata and uses it
+        to reorder the games into their original sequence. Raises a ValueError
+        if duplicate or missing sequence numbers are found.
+
+        Builds the move queue by appending the moves from each game in order,
+        followed by the game-end sentinel. Games containing only header
+        information are skipped.
+
+        Raises:
+            ValueError: If duplicate or missing game sequence numbers are found.
+        """
         games = self._encoded_table.split_games()
         ordered_games = {}
 
@@ -467,13 +506,30 @@ class ChessDecoder(BaseChessCodec):
             self._move_queue.extend(moves)
             self._move_queue.append(sentinel)
 
-    def _skip_game_header(self):
+    def _skip_game_header(self) -> None:
+        """Removes the next X moves from the move queue where X is 1 + GAME_NUMBER_SEQUENCE_PLIES"""
         if len(self._move_queue) == 0: return
         for _ in range(1 + header_info.GAME_NUMBER_SEQUENCE_PLIES):
             header_move = self._move_queue.pop(0)
             self._board.push_uci(header_move)
 
-    def _decode_game_meta(self, game):
+    def _decode_game_meta(self, game: list[str]) -> int:
+        """
+        Takes a list of moves in UCI (a game) and decodes the metadata: 
+        ensuring encoding type match and calculating the game number. 
+
+        Args:
+            game: a list of UCI moves creating a valid chess game.
+
+        Raises:
+            ValueError: Raised if the compression move is not found.
+            Also raised if the compression type does not match the 
+            previously established compression type.
+
+        Returns:
+            the game number
+        """
+        
         self._board.reset()
         game_number = 0
 
@@ -506,7 +562,16 @@ class ChessDecoder(BaseChessCodec):
         self._board.reset()
         return game_number+1
 
-    def decodeData(self) -> bytes:
+    def decode_data(self) -> bytes:
+        """
+        Decodes the inputted table at initialization.
+
+        Goes through the move table and re-orders it into game number order.
+        Then decodes the data move by move checking if more data is available.
+
+        Returns:
+            the bytes object representing *hopefully* the initial input from the encoded data.
+        """
         self._running_total = 0
         self._radix_base = 1
         self._weighted_history = []
