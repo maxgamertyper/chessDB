@@ -95,11 +95,11 @@ Since 21 is less than 32, five bits could represent values that exceed the avail
 
 Therefore, the encoder consumes four bits.
 
-The first four bits of our input are:
+The first four bits of our input (LSB-first) are:
 
-`0000`
+`0001`
 
-This represents the value `0`, so the encoder selects the legal move at index `0`.
+This represents the value `1`, so the encoder selects the legal move at index `1`.
 
 The same process repeats for the remaining data. As the board changes, the number of available legal moves changes as well, which can affect how many bits are consumed per move.
 

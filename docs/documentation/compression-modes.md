@@ -84,13 +84,9 @@ Since 21 is less than 32, five bits could represent values that exceed the avail
 
 Therefore, the encoder consumes four bits.
 
-The first four bits of our input are:
+Bits are consumed least-significant-bit first (LSB-first). For example, the first four bits consumed from the input are `0001`.
 
-```text
-0000
-```
-
-This represents the value `0`, so the encoder selects the legal move at index `0`.
+This represents the value `1`, so the encoder selects the legal move at index `1`.
 
 The same process repeats for the remaining data. As the board changes, the number of available legal moves changes as well, which can affect how many bits are consumed per move.
 
@@ -106,12 +102,12 @@ The resulting sequence for this example is:
 
 | Legal Moves | Bits Extracted | Value | Move Played |
 | :---: | :---: | :---: | :---: |
-| 21 | 4 | `0b0000` or `0x0` | a3b5 |
-| 24 | 4 | `0b0001` or `0x1` | b4a6 |
-| 27 | 4 | `0b0100` or `0x4` | d1a4 |
-| 19 | 4 | `0b1000` or `0x8` | g8h6 |
-| 32 | 4 | `0b0100` or `0x4` | a4a3 |
-| 26 | 4 | `0b1001` or `0x9` | h6g4 |
+| 21 | 4 | `0b0001` or `0x1` | a3b5 |
+| 24 | 4 | `0b0000` or `0x0` | b4a6 |
+| 27 | 4 | `0b1000` or `0x8` | d1a4 |
+| 19 | 4 | `0b0100` or `0x4` | g8h6 |
+| 31 | 4 | `0b1001` or `0x9` | a4a3 |
+| 19 | 4 | `0b0100` or `0x4` | h6g4 |
 
 
 These moves are stored in `EncodingTable.moves`.
