@@ -95,9 +95,7 @@ Since 21 is less than 32, five bits could represent values that exceed the avail
 
 Therefore, the encoder consumes four bits.
 
-The first four bits of our input (LSB-first) are:
-
-`0001`
+The first four-bit value extracted from the input is `0b0001` (using LSB-first bit order).
 
 This represents the value `1`, so the encoder selects the legal move at index `1`.
 
@@ -144,9 +142,9 @@ For each move, the decoder reconstructs the corresponding board position and cal
 
 It then finds the move's index in that list. This index represents the value that was originally encoded.
 
-For example, if `a3b5` is at index `0`, its corresponding value is:
+For example, if `a3b5` is at index `1`, its corresponding value is:
 
-`0x0`
+`0x1`
 
 The decoder repeats this process for every payload move, recovering the original sequence of bits.
 
