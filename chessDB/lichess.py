@@ -54,13 +54,35 @@ class LichessBot:
 
         return chapters
 
-    def _delete_chapter(self, chapter_id: str, study_id: str = None):
+    def _delete_chapter(self, chapter_id: str, study_id: str = None) -> None:
+        """
+        Deletes a chapter using the specified chapter ID, optionally include a study ID or use the bot's
+
+        Args:
+            chapter_id: The ID of the chapter to be deleted
+            study_id: The ID of the study the chapter is in. Defaults to the bot's internal study ID.
+        """
         study_id = study_id or self._study_id
         resp = self._session.delete(f"https://lichess.org/api/study/{study_id}/{chapter_id}")
         resp.raise_for_status()
 
 
-    def _upload_individual(self, encodingTable, start, end, chapter_name):
+    def _upload_individual(self, encodingTable: codec.EncodingTable, start: int, end: int, chapter_name: str) -> str:
+        """
+        Uploads the pgn of a set of games to Lichess. Start is exclusive unless less than 1. End is inclusive.
+
+        Args:
+            encodingTable: The table to grab the games from.
+            start: Exclusive unless less than 1; the starting game (from the table) to include in the pgn.
+            end: Inclusive; the ending game (from the table) to include in the pgn.
+            chapter_name (str): The name of the chapter to upload.
+
+        Raises:
+            e: general berserk error, could be rate limit, could be a lot of other things.
+
+        Returns:
+            id of newly uploaded chapter.
+        """
         comb_pgn = encodingTable.combined_pgn(start, end)
 
         try:
@@ -77,7 +99,17 @@ class LichessBot:
         
         return links[0]["id"]
 
-    def parse_chapter(self, chapter_id: str, delete_chapter: bool = False):
+    def parse_chapter(self, chapter_id: str, delete_chapter: bool = False) -> codec.EncodingTable:
+        """
+        Reads a Lichess chapter and outputs the corresponding EncodingTable.
+
+        Args:
+            chapter_id: The ID of the chapter to read
+            delete_chapter: Whether to delete the chapter or not after reading it. Defaults to False.
+
+        Returns:
+            The table corresponding to the chapter.
+        """
         pgn = self._client.studies.export_chapter(self._study_id, chapter_id)
         pgn_stream = io.StringIO(pgn)
         read_game = chess.pgn.read_game(pgn_stream)
@@ -96,7 +128,17 @@ class LichessBot:
 
         return table
 
-    def parse_chapters(self, chapter_ids, delete_chapters: bool = False):
+    def parse_chapters(self, chapter_ids: list[str], delete_chapters: bool = False) -> codec.EncodingTable:
+        """
+        Reads a set of Lichess chapters and outputs the corresponding EncodingTable.
+
+        Args:
+            chapter_ids: The list of chapter IDs to read.
+            delete_chapters: Whether to delete the chapters after reading or not. Defaults to False.
+
+        Returns:
+            The table corresponding to the chapter ids.
+        """
         chapter_games = []
 
         for chapter_id in chapter_ids:
@@ -121,7 +163,17 @@ class LichessBot:
         return table
 
 
-    def _flatten_game_pgns(self, games):
+    def _flatten_game_pgns(self, games: list[chess.pgn.Game]) -> list[list[chess.Move]]:
+        """
+        Collect root-to-leaf move lines across multiple PGN game trees into one list.
+
+        Args:
+            games: PGN game trees to extract variation lines from.
+
+        Returns:
+            Combined list of move sequences, where each inner list is one line of
+            ``chess.Move`` objects from a game's root to a leaf node.
+        """
         total_lines = []
 
         for game in games:
@@ -130,6 +182,18 @@ class LichessBot:
         return total_lines
 
     def _flatten_game_pgn(self, game: chess.pgn.Game) -> list[list[chess.Move]]:
+        """Collect every complete move sequence from the root to each leaf node.
+
+        Uses an explicit stack to traverse ``game.variations`` in pre-order
+        depth-first order without recursion limits.
+
+        Args:
+            game: Root or starting node of a ``python-chess`` PGN game tree.
+
+        Returns:
+            A list of move lists, where each inner list is one full variation
+            path of ``chess.Move`` instances.
+        """
         lines = []
         stack = [(game, [])]
 
@@ -145,16 +209,31 @@ class LichessBot:
 
         return lines
 
-    def list_personal_studies(self):
+    def list_personal_studies(self) -> list[dict[str, str | int]]:
+        """
+        Lists the personal studies of the user the bot is logged in as.
+
+        Returns:
+            A list of dictionaries featuring the name, id, updated time, and creation time of the user's studies.
+        """
         username = self._client.account.get()["username"]
         studies = list(self._client.studies._r.get(f"api/study/by/{username}", fmt=berserk.formats.NDJSON))
         # this is equal to the v0.14.0 get_by_user endpoint
         return studies
 
-    def get_chapters_from_study(self, studyId: str = None):
-        if studyId == None: studyId = self._study_id
+    def get_chapters_from_study(self, study_id: str | None = None) -> list[dict[str,str]]:
+        """
+        Grabs and returns every chapter id and name from a study
 
-        pgns = self._client.studies.export(studyId)
+        Args:
+            study_id: the study_id to read from. Defaults to the bot's internal study ID.
+
+        Returns:
+            a list of dictionaries mapping the name and id of a chapter.
+        """
+        if study_id == None: study_id = self._study_id
+
+        pgns = self._client.studies.export(study_id)
         #can be shorter when v0.14.0 releases with the parameters
         study_data = []
 
@@ -169,7 +248,16 @@ class LichessBot:
 
         return study_data
 
-    def get_estimated_payloads(self, studyID: str = None):
+    def get_estimated_payloads(self, studyID: str | None = None) -> dict[str, list[str]]:
+        """
+        Groups chapters in a study by their name. Uses ` (split: ` to determine whether the start of the name matches.
+
+        Args:
+            studyID: The study ID to analyze. Defaults to the bot's internal study ID.
+
+        Returns:
+            returns a dictionary mapping the payload names to their chapter IDs. 
+        """
         study_data = self.get_chapters_from_study(studyID)
 
         found_names = set()
