@@ -73,6 +73,8 @@ def _get_legal_moves(self):
     #this may seem counter-intuitive but i found that it compresses data better than just sorting by uci
 ```
 
+It is **imparative** that the encoder and decoder use the same implementation of this function as the ordering of moves needs to be deterministic. If the ordering of moves is not deterministic, you can easily generate multiple different games representing the same data. Additionally, it would be impossible to decode because there is no set way to determine which indxe was meant for the move.
+
 The selected move's index represents a value in the encoded data.
 
 The exact interpretation depends on the selected compression mode:

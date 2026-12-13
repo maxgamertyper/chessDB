@@ -9,6 +9,8 @@ ChessDB uses [Lichess](https://lichess.org/) to store and retrieve encoded data 
 - **Study**: The Lichess container that groups chapters to create a coherent guide to "learn chess" (not in our case).
 - **Chapter**: An individual section within a study that stores a chess game with comments, notes, times, and variations.
 - **Game/Variation**: The chess move sequences stored within a chapter.
+- **Node**: This is an aspect of a chess game representing a move. Moves in the variation and mainline are counted as a node.
+- **Line**: This relates to a sequence of variations in a game. When you follow a specific variation all the way down a path, that is a line.
 
 
 ## API Integration
@@ -199,7 +201,7 @@ Other considerations include:
 
 **Lichess Limitations**:
 
-* **Chapter Upload Limit**: Chapter uploads are limited to 3000 nodes (moves) and 100kb of data (from the PGN upload).
+* **Chapter Upload Limit**: Chapter uploads are limited to 3000 nodes and 100kb of data (from the PGN upload). Additionally, a line can only have a maximum of 600 ply
 
 * **Study Chapter Limits**: A study can hold a maximum of 64 chapters.
 

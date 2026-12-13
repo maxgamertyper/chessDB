@@ -90,7 +90,7 @@ In this example, the resulting header moves are:
 
 The first move identifies the compression mode, while the following three moves encode the game number.
 
-> **Note:** The game number is encoded least-significant ply first. For example, game number `2` would be represented as `100` under the simple binary interpretation, before accounting for the mixed-radix behavior of the header.
+> **Note:** The game number is encoded least-significant ply first. For example, game number `2` would be represented as `100` under the simple decimal interpretation, before accounting for the mixed-radix behavior of the header.
 
 **3. Encode the payload**
 
@@ -116,7 +116,7 @@ The same process repeats for the remaining data. As the board changes, the numbe
 
 The resulting sequence for this example is:
 
-```python
+```py
 [
     'c2c4', 'b8a6', 'b1a3', 'a6b4',
     'a3b5', 'b4a6', 'd1a4',
@@ -157,9 +157,7 @@ It then finds the move's index in that list. This index represents the value tha
 
 For example, if `a3b5` is at index `0`, its corresponding value is:
 
-```text
-0x0
-```
+`0x0`
 
 The decoder repeats this process for every payload move, recovering the original sequence of bits.
 
@@ -167,9 +165,7 @@ The decoder repeats this process for every payload move, recovering the original
 
 Once all moves have been decoded, the resulting data is:
 
-```text
-0x01 0x48 0x49
-```
+`0x01 0x48 0x49`
 
 Finally, the decoder removes the leading `0x01` byte and returns:
 

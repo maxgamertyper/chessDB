@@ -10,9 +10,9 @@ ChessDB supports three different modes for encoding data into chess moves. Each 
 
 The number of legal moves determines how many bits can be extracted at each position. This means that some moves are unreachable and most of the time 4 bits are extracted.
 
-For example, if a position has 21 moves avaliable:
-* The largest power of 2 below 21 is 16 `0b111`
-* 16 possible indicies means 4 bits can be encoded `0b0000 - 0b1111`
+For example, if a position has 21 moves available:
+* The largest power of 2 that does not exceed 21 is 16 (\(2^4\)). Therefore, four bits can be consumed, representing values from 0b0000 through `0b1111`.
+* 16 possible indices means 4 bits can be encoded `0b0000 - 0b1111`
 * The next 4 bits of data determine which move in the set of legal moves is selected.
 
 This process repeats for each position until all input data has been encoded.
@@ -335,8 +335,10 @@ These moves are stored in `EncodingTable.moves`.
 
 ## Comparison
 
+> Note: these are qualitative observations and have not been fully-tested or benchmarked.
+
 | Mode | Approach | Speed | Moves Required |
 | :---: | :--- | :---: | :---: |
-| BIT_PACKING | Extract a set amount of bits based on the amount of legal moves. | Very Fast | More |
+| BIT_PACKING | Extract a set amount of bits based on the amount of legal moves. | Fast | More |
 | MIXED_RADIX | Treats the input data as a number and uses the amount of legal moves as a radix until the input number is reached | Moderate | Moderate |
 | WEIGHTED_ARITHMETIC | Adds onto mixed radix by taking into account the amount of legal moves in the following ply keeping the radix high | Slow | Fewer |
