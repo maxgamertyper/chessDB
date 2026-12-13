@@ -9,10 +9,30 @@ class LichessBot:
         self._client = berserk.Client(session=self._session)
         self._study_id = studyID
 
-    def set_study(self, studyId: str = None):
+    def set_study(self, studyId: str) -> None:
+        """
+        Sets the bot's default study ID
+
+        Args:
+            study_id: The ID of the study.
+        """
         self._study_id = studyId
 
-    def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str = None):
+    def upload_table(self, encodingTable: codec.EncodingTable, chapter_name: str | None = None) -> list[str]:
+        """
+        Uploads an encoding table to Lichess, optionally specifying a chapter name.
+
+        Args:
+            encoding_table: The encoded table of data to upload to Lichess.
+            chapter_name: The chapter name. Defaults to the table's ID, which is a
+                randomly generated hexadecimal token.
+
+        Raises:
+            OverflowError: If the table needs to be split across more than 64 chapters.
+
+        Returns:
+            A list of uploaded chapter IDs.
+        """
         if chapter_name == None: chapter_name = encodingTable.id
         splits = encodingTable.get_game_bounds(50000, 2900) # split games by ~50kb pgn files or 2900 moves
 
@@ -34,7 +54,7 @@ class LichessBot:
 
         return chapters
 
-    def _delete_chapter(self, chapter_id: str, study_id: str = None, ):
+    def _delete_chapter(self, chapter_id: str, study_id: str = None):
         study_id = study_id or self._study_id
         resp = self._session.delete(f"https://lichess.org/api/study/{study_id}/{chapter_id}")
         resp.raise_for_status()

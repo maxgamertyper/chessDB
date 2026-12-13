@@ -29,7 +29,7 @@ def read_chapter(chapter_id):
 
 if __name__ == "__main__":
     chapter = upload_chapter(b"According to all known laws of aviation, there is no way a bee should be able to fly. Its wings are too small to get its fat little body off the ground. The bee, of course, flies anyway, because bees don't care what humans think is impossible.", "beeBIT")
-    data = read_chapter(chapter, False)
+    data = read_chapter(chapter[0])
 
     # chapter id can be saved and read later as well
     pass
